@@ -1,0 +1,69 @@
+{
+  "checks": [
+    {
+      "name": "Application version",
+      "status": "PASS",
+      "detail": "pubspec='1.0.0+14'; app-info='1.0.0+14'; manifest='1.0.0+14'"
+    },
+    {
+      "name": "Pinned Flutter SDK",
+      "status": "PASS",
+      "detail": "pubspec='3.50.1'; .fvmrc='3.50.1'; manifest='3.50.1'"
+    },
+    {
+      "name": "Backend package/API contract version",
+      "status": "PASS",
+      "detail": "backend package='1.2.0'; OpenAPI='1.2.0'; manifest='1.2.0'"
+    },
+    {
+      "name": "Database migration graph",
+      "status": "PASS",
+      "detail": "Linear Alembic graph; head=0003_editorial_content_delivery, revisions=3"
+    },
+    {
+      "name": "SQLite schema version",
+      "status": "PASS",
+      "detail": "source=9; manifest=9"
+    },
+    {
+      "name": "Release engineering and diagnostics files",
+      "status": "PASS",
+      "detail": "Required files present"
+    },
+    {
+      "name": "CI release gates",
+      "status": "PASS",
+      "detail": "All required gates declared"
+    },
+    {
+      "name": "Dart source references and route registry",
+      "status": "PASS",
+      "detail": "92 Dart files; 30 unique routes; 41 icon references and 14 color references resolved"
+    },
+    {
+      "name": "In-app diagnostics navigation",
+      "status": "PASS",
+      "detail": "Settings entry and GoRouter destination are connected"
+    },
+    {
+      "name": "Secret and local-data exclusion",
+      "status": "PASS",
+      "detail": "No environment secrets, signing keys or local databases found"
+    },
+    {
+      "name": "Flutter dependency lockfile",
+      "status": "WARN",
+      "detail": "pubspec.lock is not present; resolve with the pinned Flutter SDK and commit before production release"
+    },
+    {
+      "name": "Generated platform runners",
+      "status": "WARN",
+      "detail": "Source archive omits generated runners (android, ios, web, windows, linux, macos); CI/local instructions generate and configure them"
+    }
+  ],
+  "summary": {
+    "passed": 10,
+    "warnings": 2,
+    "failed": 0
+  }
+}

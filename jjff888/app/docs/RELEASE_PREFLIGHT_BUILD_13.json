@@ -1,0 +1,54 @@
+{
+  "checks": [
+    {
+      "name": "Application version",
+      "status": "PASS",
+      "detail": "pubspec version='1.0.0+13'; expected 1.0.0+13"
+    },
+    {
+      "name": "Pinned Flutter SDK",
+      "status": "PASS",
+      "detail": "pubspec='3.50.1'; .fvmrc='3.50.1'"
+    },
+    {
+      "name": "Backend package/API contract version",
+      "status": "PASS",
+      "detail": "backend package='1.2.0'; OpenAPI='1.2.0'"
+    },
+    {
+      "name": "Database migration graph",
+      "status": "PASS",
+      "detail": "Linear Alembic graph; head=0003_editorial_content_delivery, revisions=3"
+    },
+    {
+      "name": "Release engineering files",
+      "status": "PASS",
+      "detail": "Required files present"
+    },
+    {
+      "name": "CI release gates",
+      "status": "PASS",
+      "detail": "All required gates declared"
+    },
+    {
+      "name": "Secret and local-data exclusion",
+      "status": "PASS",
+      "detail": "No environment secrets, signing keys or local databases found"
+    },
+    {
+      "name": "Flutter dependency lockfile",
+      "status": "WARN",
+      "detail": "pubspec.lock is not present; generate with Flutter 3.50.1 and commit before a production release"
+    },
+    {
+      "name": "Generated platform runners",
+      "status": "WARN",
+      "detail": "Source archive omits generated runners (android, ios, web, windows, linux, macos); CI/local instructions generate and configure them"
+    }
+  ],
+  "summary": {
+    "passed": 7,
+    "warnings": 2,
+    "failed": 0
+  }
+}

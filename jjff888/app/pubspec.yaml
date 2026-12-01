@@ -1,84 +1,71 @@
-name: khazain_al_huda
-description: Khazain Al-Huda - a Shia Islamic knowledge and worship companion.
-publish_to: 'none'
-version: 0.2.0+2
+name: khazaen_al_huda
+description: Khazaen Al-Huda — Arabic-first Islamic companion application.
+publish_to: "none"
+version: 1.0.0+14
 
 environment:
-  sdk: '>=3.6.0 <4.0.0'
+  sdk: ">=3.14.0 <4.0.0"
+  flutter: "3.50.1"
 
 dependencies:
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  cupertino_icons: ^1.0.8
+  go_router: ^14.8.1
   flutter_riverpod: ^2.6.1
-  go_router: ^15.1.2
-  dio: ^5.8.0+1
+  intl: ^0.20.3
+  material_symbols_icons: ^4.2960.0
   shared_preferences: ^2.5.3
-  just_audio: ^0.9.46
+  sqflite: ^2.4.6
+  sqflite_common_ffi: ^2.4.7
+  sqflite_common_ffi_web: ^1.2.2
+  path: ^1.9.1
+  path_provider: ^2.1.6
+  adhan_dart: ^2.0.2
+  geolocator: ^14.1.2
+  true_compass: ^0.0.2
+  timezone: ^0.11.2
+  flutter_timezone: ^5.1.1
+  just_audio: ^0.10.6
   audio_service: ^0.18.19
-  audio_session: ^0.1.25
-  path_provider: ^2.1.5
-  pdfrx: 1.0.103
-  share_plus: ^10.1.4
-  scrollable_positioned_list: ^0.3.8
-  url_launcher: ^6.3.1
-  intl: ^0.20.2
-  geolocator: ^13.0.2
-  geocoding: 5.0.1
-  flutter_secure_storage: ^9.2.4
-  crypto: ^3.0.6
-  flutter_compass: ^0.8.1
-  flutter_local_notifications: ^19.5.0
-  timezone: ^0.10.1
+  audio_session: ^0.2.4
+  dio: ^5.11.1
+  flutter_secure_storage: ^11.2.0
+  crypto: ^3.0.8
+  just_audio_media_kit: ^2.1.0
+  media_kit_libs_linux: ^1.2.1
+  media_kit_libs_windows_audio: ^1.0.9
+  audio_service_mpris: ^0.2.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
   assets:
-    - assets/branding/mosque_background.jpg
-    - assets/branding/khazain_logo.jpg
-    - assets/data/wallpapers.json
-    - assets/images/wallpapers/
-    - assets/data/prayer_times/
-    - assets/data/shia_occasions_hijri.json
-    - assets/data/ahl_al_bayt_biographies.json
-    - assets/data/iraq_governorates.json
-    - assets/data/visitor_guide/iraq_places.json
-    - assets/audio/tasbih_click_soft.wav
-    - assets/audio/tasbih_tone_soft.wav
-    - assets/data/quran/
-    - assets/data/library/
-  fonts:
-    - family: NotoNaskhArabicUI
-      fonts:
-        - asset: assets/fonts/NotoNaskhArabicUI-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/NotoNaskhArabicUI-Bold.ttf
-          weight: 700
-    - family: AlanSansLight
-      fonts:
-        - asset: assets/fonts/AlanSans-Light.ttf
-          weight: 300
-    - family: GeezaArabic
-      fonts:
-        - asset: assets/fonts/GeezaRegular.otf
-          weight: 400
-        - asset: assets/fonts/GeezaBold.otf
-          weight: 700
-    - family: BeINArabic
-      fonts:
-        - asset: assets/fonts/beIN-ArabicNormal.otf
-          weight: 400
-        - asset: assets/fonts/beIN-ArabicBlack.otf
-          weight: 900
-    - family: NotoKufiArabic
-      fonts:
-        - asset: assets/fonts/NotoKufiArabic.ttf
-    - family: AmiriQuran
-      fonts:
-        - asset: assets/fonts/AmiriQuran.ttf
+    - assets/brand/khazaen_logo.png
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/launcher/app_icon_1024.png
+  remove_alpha_ios: true
+  adaptive_icon_background: "#F8F6EF"
+  adaptive_icon_foreground: assets/launcher/adaptive_foreground.png
+  web:
+    generate: true
+    image_path: assets/launcher/app_icon_1024.png
+    background_color: "#F8F6EF"
+    theme_color: "#062A52"
+  windows:
+    generate: true
+    image_path: assets/launcher/app_icon_1024.png
+    icon_size: 256
+  macos:
+    generate: true
+    image_path: assets/launcher/app_icon_1024.png

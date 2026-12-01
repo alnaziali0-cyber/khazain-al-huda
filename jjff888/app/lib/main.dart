@@ -1,107 +1,69 @@
-import 'dart:convert';
-
-import 'package:audio_service/audio_service.dart';
-import 'package:audio_session/audio_session.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/data/latest_all.dart' as timezone_data;
 
-import 'app/khazain_app.dart';
-import 'core/audio_playback_service.dart';
-import 'core/prayer_notification_service.dart';
-import 'core/providers.dart';
+import 'app/app.dart';
+import 'core/providers/theme_provider.dart';
+import 'core/storage/app_preferences.dart';
+import 'features/favorites/application/favorites_controller.dart';
+import 'features/favorites/domain/favorite_item.dart';
+import 'features/tasbih/application/tasbih_controller.dart';
+import 'features/prayer/domain/prayer_app_settings.dart';
+import 'features/prayer/application/prayer_settings_controller.dart';
+import 'features/prayer/application/device_time_zone_service.dart';
+import 'features/audio/application/audio_providers.dart';
+import 'features/audio/application/khazaen_audio_handler.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('ar');
-  final preferences = await SharedPreferences.getInstance();
-  await _clearRemovedTextSectionCaches(preferences);
+  timezone_data.initializeTimeZones();
 
-  AppAudioPlayback audioPlayback;
-  KhazainAudioHandler? registeredAudioHandler;
+  final preferences = SharedAppPreferences();
+  String? storedTheme;
+  List<String>? storedFavorites;
+  var storedTasbihCount = 0;
+  String? storedPrayerSettings;
   try {
-    final session = await AudioSession.instance;
-    await session.configure(const AudioSessionConfiguration.music());
-    await AudioService.init(
-      builder: () {
-        registeredAudioHandler = KhazainAudioHandler();
-        return registeredAudioHandler!;
-      },
-      config: const AudioServiceConfig(
-        androidNotificationChannelId: 'com.khazain.alhuda.audio',
-        androidNotificationChannelName: 'خزائن الهدى',
-        androidNotificationChannelDescription:
-            'تشغيل القرآن والأذان والحسينيات والأدعية والزيارات',
-        androidNotificationOngoing: true,
-        androidStopForegroundOnPause: true,
-        androidNotificationIcon: 'mipmap/ic_launcher',
-      ),
-    );
-    audioPlayback = registeredAudioHandler!;
-  } catch (error) {
-    // Local playback remains available on targets without native AudioService setup.
-    debugPrint('Background audio service initialization failed: $error');
-    audioPlayback = registeredAudioHandler ?? KhazainAudioHandler();
+    storedTheme = await preferences.getString('khazaen.theme_mode');
+    storedFavorites = await preferences.getStringList('khazaen.favorites.v1');
+    storedTasbihCount = await preferences.getInt('khazaen.tasbih.count') ?? 0;
+    storedPrayerSettings = await preferences.getString(prayerSettingsStorageKey);
+  } catch (_) {
+    // Keep the app usable with safe defaults if the platform store is unavailable.
   }
 
-  try {
-    await PrayerNotificationService.instance.initialize();
-  } catch (error) {
-    debugPrint('Prayer notification initialization failed: $error');
-  }
-  runApp(ProviderScope(
-    overrides: [
-      sharedPreferencesProvider.overrideWithValue(preferences),
-      appAudioPlaybackProvider.overrideWithValue(audioPlayback),
-    ],
-    child: const KhazainApp(),
-  ));
-}
+  final decodedPrayerSettings = PrayerAppSettings.decode(storedPrayerSettings);
+  final detectedTimeZone = await const DeviceTimeZoneService().getDeviceTimeZoneId();
+  final savedZoneIsValid = decodedPrayerSettings.timeZoneId == null ||
+      DeviceTimeZoneService.isValidIanaTimeZone(decodedPrayerSettings.timeZoneId!);
+  final sanitizedPrayerSettings = savedZoneIsValid
+      ? decodedPrayerSettings
+      : decodedPrayerSettings.copyWith(clearTimeZone: true);
+  final initialPrayerSettings = sanitizedPrayerSettings.timeZoneId == null && detectedTimeZone != null
+      ? sanitizedPrayerSettings.copyWith(timeZoneId: detectedTimeZone)
+      : sanitizedPrayerSettings;
 
-/// One-time cleanup of cached payloads for the intentionally cleared text sections.
-/// Other preferences, prayer settings, favorites outside those sections, and all
-/// Quran-related keys are left untouched.
-Future<void> _clearRemovedTextSectionCaches(SharedPreferences prefs) async {
-  const migrationKey = 'khazain_removed_text_sections_v1';
-  if (prefs.getBool(migrationKey) == true) return;
+  // Keep one application-wide player so playback can continue while navigating.
+  // Adds the media_kit backend for Windows/Linux desktop targets.
+  JustAudioMediaKit.ensureInitialized();
+  final audioHandler = await KhazaenAudioHandler.initialize();
 
-  const exactKeys = <String>{
-    'catalog_cache_book',
-    'catalog_cache_hadith',
-    'catalog_cache_dua',
-    'catalog_cache_visit',
-  };
-  const prefixes = <String>[
-    'catalog_cache_book_',
-    'catalog_cache_hadith_',
-    'catalog_cache_dua_',
-    'catalog_cache_visit_',
-    'book_pages_',
-    'book_page_v2_',
-  ];
-  final obsolete = prefs.getKeys().where((key) =>
-      !key.toLowerCase().contains('quran') &&
-      (exactKeys.contains(key) || prefixes.any(key.startsWith))).toList();
-  for (final key in obsolete) {
-    await prefs.remove(key);
-  }
-
-  final cachedFavorites = prefs.getString('favorite_entries_cache');
-  if (cachedFavorites != null) {
-    try {
-      final decoded = jsonDecode(cachedFavorites);
-      if (decoded is List) {
-        final retained = decoded.where((item) {
-          if (item is! Map) return true;
-          final type = item['entity_type']?.toString();
-          return !const {'book', 'hadith', 'dua', 'visit'}.contains(type);
-        }).toList(growable: false);
-        await prefs.setString('favorite_entries_cache', jsonEncode(retained));
-      }
-    } catch (_) {
-      // Do not discard an unreadable shared cache: it may still contain Quran favorites.
-    }
-  }
-  await prefs.setBool(migrationKey, true);
+  runApp(
+    ProviderScope(
+      overrides: [
+        appPreferencesProvider.overrideWithValue(preferences),
+        initialThemeModeProvider.overrideWithValue(themeModeFromStorage(storedTheme)),
+        initialFavoritesProvider.overrideWithValue(
+          FavoriteItem.decodeMany(storedFavorites ?? const []),
+        ),
+        initialTasbihCountProvider.overrideWithValue(storedTasbihCount),
+        initialPrayerAppSettingsProvider.overrideWithValue(initialPrayerSettings),
+        audioHandlerProvider.overrideWithValue(audioHandler),
+      ],
+      child: const KhazaenApp(),
+    ),
+  );
 }

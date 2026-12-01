@@ -1,0 +1,307 @@
+name: Khazaen Build 14 Release CI
+
+on:
+  push:
+    branches: [main, master, 'release/**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: khazaen-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flutter-quality:
+    name: Flutter format, analysis, tests and Web build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7.0.1
+
+      - name: Install pinned Flutter SDK
+        uses: subosito/flutter-action@v2.23.0
+        with:
+          channel: stable
+          flutter-version-file: pubspec.yaml
+          cache: true
+
+      - name: Generate Web runner
+        run: flutter create --platforms=web .
+
+      - name: Resolve Flutter dependencies
+        run: flutter pub get
+
+      - name: Prepare SQLite Web/WASM assets
+        run: dart run sqflite_common_ffi_web:setup
+
+      - name: Check Dart formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Analyze Flutter application
+        run: flutter analyze
+
+      - name: Run Flutter tests with coverage
+        run: flutter test --coverage
+
+      - name: Build production Web bundle
+        run: flutter build web --release
+
+      - name: Capture resolved dependencies
+        run: |
+          mkdir -p build/release-evidence
+          flutter pub deps --json > build/release-evidence/flutter-dependencies.json
+          cp pubspec.lock build/release-evidence/pubspec.lock
+
+      - name: Upload resolved Flutter lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-dependency-lock
+          path: pubspec.lock
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Flutter QA evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-qa-evidence
+          path: |
+            coverage/lcov.info
+            build/web/
+            build/release-evidence/
+          if-no-files-found: error
+          retention-days: 14
+
+  platform-builds:
+    name: Release compile — ${{ matrix.target }}
+    needs: flutter-quality
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: android
+            runner: ubuntu-latest
+            artifact: build/app/outputs/
+          - target: ios
+            runner: macos-latest
+            artifact: build/ios/iphoneos/Runner.app/
+          - target: macos
+            runner: macos-latest
+            artifact: build/macos/Build/Products/Release/
+          - target: windows
+            runner: windows-latest
+            artifact: build/windows/x64/runner/Release/
+          - target: linux
+            runner: ubuntu-latest
+            artifact: build/linux/x64/release/bundle/
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7.0.1
+
+      - name: Install Python for platform preparation
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.13'
+
+      - name: Install Linux desktop build dependencies
+        if: matrix.target == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libsqlite3-dev libsecret-1-dev
+
+      - name: Install pinned Flutter SDK
+        uses: subosito/flutter-action@v2.23.0
+        with:
+          channel: stable
+          flutter-version-file: pubspec.yaml
+          cache: true
+
+      - name: Generate native runners
+        run: flutter create --platforms=android,ios,web,windows,linux,macos .
+
+      - name: Apply documented native permissions and media integration
+        run: python tooling/prepare_platforms.py --platform all
+
+      - name: Download the lockfile resolved by the quality job
+        uses: actions/download-artifact@v4
+        with:
+          name: flutter-dependency-lock
+          path: .
+
+      - name: Resolve Flutter dependencies from the CI lockfile
+        run: flutter pub get --enforce-lockfile
+
+      - name: Prepare Web SQLite assets
+        if: matrix.target == 'web'
+        run: dart run sqflite_common_ffi_web:setup
+
+      - name: Generate application launcher icons
+        run: dart run flutter_launcher_icons
+
+      - name: Build target
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          case "$TARGET" in
+            android)
+              flutter build apk --release
+              flutter build appbundle --release
+              ;;
+            ios)
+              flutter build ios --release --no-codesign
+              ;;
+            macos)
+              flutter build macos --release
+              ;;
+            windows)
+              flutter build windows --release
+              ;;
+            linux)
+              flutter build linux --release
+              ;;
+            *)
+              echo "Unsupported build target: $TARGET" >&2
+              exit 2
+              ;;
+          esac
+
+      - name: Upload release compile artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: khazaen-${{ matrix.target }}-release-compile
+          path: ${{ matrix.artifact }}
+          if-no-files-found: error
+          retention-days: 7
+
+  backend-quality:
+    name: Backend tests, lint and dependency security
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7.0.1
+
+      - name: Install Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install backend QA dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e '.[test,qa]'
+
+      - name: Run backend unit and API tests
+        run: python -m pytest --junitxml=../backend-test-results.xml
+
+      - name: Compile Python sources
+        run: python -m compileall -q app alembic tests scripts
+
+      - name: Run Ruff lint
+        run: ruff check app alembic tests scripts
+
+      - name: Run Bandit security checks
+        run: bandit -q -r app -ll
+
+      - name: Audit installed Python dependencies
+        run: pip-audit --strict
+
+      - name: Verify generated OpenAPI contract
+        run: python scripts/export_openapi.py --check
+
+      - name: Upload backend test result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results
+          path: backend-test-results.xml
+          if-no-files-found: warn
+          retention-days: 14
+
+  postgres-integration:
+    name: PostgreSQL migrations and runtime smoke test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: khazaen_ci
+          POSTGRES_USER: khazaen
+          POSTGRES_PASSWORD: ci-only-postgres-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U khazaen -d khazaen_ci"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://khazaen:ci-only-postgres-password@localhost:5432/khazaen_ci
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7.0.1
+
+      - name: Install Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install backend test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e '.[test]'
+
+      - name: Apply all database migrations to PostgreSQL
+        run: alembic upgrade head
+
+      - name: Exercise PostgreSQL schema and runtime behavior
+        run: python scripts/postgres_smoke.py
+
+      - name: Build non-root API container image
+        run: |
+          docker build --tag khazaen-api:build14 .
+          test "$(docker image inspect khazaen-api:build14 --format '{{.Config.User}}')" = "app"
+
+  release-preflight:
+    name: Source archive and release policy checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7.0.1
+
+      - name: Install Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.13'
+
+      - name: Run native configuration unit tests
+        run: python -m unittest discover -s tooling/tests -v
+
+      - name: Run release preflight
+        run: python tooling/release_preflight.py
+
+      - name: Validate workflow and compose YAML
+        run: |
+          python -m pip install 'PyYAML>=6.0.2,<7'
+          python - <<'PY'
+          import yaml
+          from pathlib import Path
+          for item in [Path('.github/workflows/ci.yml'), Path('backend/docker-compose.yml')]:
+              yaml.safe_load(item.read_text(encoding='utf-8'))
+              print(f'YAML OK: {item}')
+          PY

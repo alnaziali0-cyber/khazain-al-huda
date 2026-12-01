@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "passages": [
+    {
+      "id": "replace-with-stable-unique-id",
+      "contentType": "ziyarat",
+      "title": "replace-with-exact-title-from-source",
+      "text": "replace-with-exact-text-after-collation",
+      "metadata": {
+        "categoryKey": "weekdays",
+        "weekdayIndex": 7,
+        "sequenceNumber": 1
+      },
+      "source": {
+        "sourceTitle": "exact-source-title",
+        "author": "author-or-compiler",
+        "edition": "edition-and-print-details",
+        "rightsStatement": "specific-rights-statement",
+        "rightsStatus": "open_license",
+        "licenseId": "exact-license-id",
+        "rightsEvidenceUrl": "https://replace-with-verified-rights-evidence.example/",
+        "publisher": "publisher",
+        "volume": 1,
+        "page": 1,
+        "chapter": "chapter-or-section",
+        "url": "https://replace-with-verified-source.example/"
+      }
+    }
+  ]
+}

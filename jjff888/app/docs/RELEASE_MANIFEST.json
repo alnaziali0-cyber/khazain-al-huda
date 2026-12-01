@@ -1,0 +1,7 @@
+{
+  "application_version": "1.0.0+14",
+  "flutter_version": "3.50.1",
+  "backend_api_version": "1.2.0",
+  "alembic_head": "0003_editorial_content_delivery",
+  "sqlite_schema_version": 9
+}

@@ -1,176 +1,101 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../features/home/home_screen.dart';
-import '../features/sections/sections_screen.dart';
-import '../features/qibla/qibla_screen.dart';
-import '../features/prayer/prayer_screen.dart';
-import '../features/tasbih/tasbih_screen.dart';
-import '../features/radio/radio_screen.dart';
-import '../features/radio/audio_library_screen.dart';
-import '../features/settings/settings_screen.dart';
-import '../features/settings/prayer_alarm_reliability_screen.dart';
-import '../features/settings/source_catalog_screen.dart';
-import '../features/content/content_screen.dart';
-import '../features/content/ahl_al_bayt_content_screen.dart';
-import '../features/content/wallpapers_screen.dart';
-import '../features/content/ziyara_library_screen.dart';
-import '../features/content/events_screen.dart';
-import '../features/content/imams_screen.dart';
-import '../features/content/quran_library_screen.dart';
-import '../features/favorites/favorites_screen.dart';
-import '../features/visitor/visitor_guide_screen.dart';
-import '../features/hadith/thaqalayn_hadith_screen.dart';
-import '../features/content/quran_text_reader_screen.dart';
-import '../features/content/local_text_library.dart';
-import '../features/governorate/governorate_selection_screen.dart';
-import '../features/settings/settings_subpages.dart';
-import 'app_shell.dart';
+import '../features/audio/presentation/audio_page.dart';
+import '../features/audio/presentation/audio_player_page.dart';
+import '../features/audio/presentation/audio_import_page.dart';
+import '../features/audio/presentation/audio_review_page.dart';
+import '../features/audio/presentation/audio_downloads_page.dart';
+import '../features/account_sync/presentation/account_sync_page.dart';
+import '../features/admin/presentation/admin_console_page.dart';
+import '../features/diagnostics/presentation/diagnostics_page.dart';
+import '../features/duas/presentation/duas_page.dart';
+import '../features/favorites/presentation/favorites_page.dart';
+import '../features/home/presentation/home_page.dart';
+import '../features/wallpapers/presentation/wallpapers_page.dart';
+import '../features/library/presentation/library_page.dart';
+import '../features/library/presentation/library_book_page.dart';
+import '../features/library/presentation/library_chapter_page.dart';
+import '../features/library/presentation/library_import_page.dart';
+import '../features/library/presentation/library_review_page.dart';
+import '../features/library/presentation/content_reader_page.dart';
+import '../features/content_import/presentation/content_import_page.dart';
+import '../features/content_delivery/presentation/content_updates_page.dart';
+import '../features/prayer/presentation/prayer_page.dart';
+import '../features/hijri/presentation/hijri_calendar_page.dart';
+import '../features/qibla/presentation/qibla_page.dart';
+import '../features/quran/presentation/quran_page.dart';
+import '../features/quran/presentation/quran_reader_page.dart';
+import '../features/content_review/presentation/content_review_page.dart';
+import '../features/sections/presentation/sections_page.dart';
+import '../features/settings/presentation/settings_page.dart';
+import '../features/settings/presentation/icon_catalog_page.dart';
+import '../features/ziyarat/presentation/ziyarat_page.dart';
+import '../features/tasbih/presentation/tasbih_page.dart';
+import '../shared/navigation/app_shell.dart';
 
-final routerProvider = Provider<GoRouter>((ref) {
-  return GoRouter(
-    initialLocation: '/',
-    routes: [
-      GoRoute(
-        path: '/setup',
-        builder: (context, state) => GovernorateSelectionScreen(
-          isChangeMode: state.uri.queryParameters['mode'] == 'change',
-        ),
+final appRouter = GoRouter(
+  initialLocation: '/',
+  routes: [
+    ShellRoute(
+      builder: (context, state, child) => AppShell(child: child, location: state.uri.path),
+      routes: [
+        GoRoute(path: '/', builder: (context, state) => const HomePage()),
+        GoRoute(path: '/quran', builder: (context, state) => const QuranPage()),
+        GoRoute(path: '/sections', builder: (context, state) => const SectionsPage()),
+        GoRoute(path: '/favorites', builder: (context, state) => const FavoritesPage()),
+        GoRoute(path: '/audio', builder: (context, state) => const AudioPage()),
+        GoRoute(path: '/wallpapers', builder: (context, state) => const WallpapersPage()),
+        GoRoute(path: '/settings', builder: (context, state) => const SettingsPage()),
+        GoRoute(path: '/content-updates', builder: (context, state) => const ContentUpdatesPage()),
+      ],
+    ),
+    GoRoute(path: '/prayer', builder: (context, state) => const PrayerPage()),
+    GoRoute(path: '/hijri', builder: (context, state) => const HijriCalendarPage()),
+    GoRoute(path: '/qibla', builder: (context, state) => const QiblaPage()),
+    GoRoute(path: '/library', builder: (context, state) => const LibraryPage()),
+    GoRoute(path: '/library/import', builder: (context, state) => const LibraryImportPage()),
+    GoRoute(path: '/library/review', builder: (context, state) => const LibraryReviewPage()),
+    GoRoute(
+      path: '/library/book',
+      builder: (context, state) => LibraryBookPage(
+        bookId: state.uri.queryParameters['bookId'] ?? '',
       ),
-      GoRoute(
-        path: '/settings/prayer',
-        builder: (context, state) => const PrayerSettingsScreen(),
+    ),
+    GoRoute(
+      path: '/library/chapter',
+      builder: (context, state) => LibraryChapterPage(
+        bookId: state.uri.queryParameters['bookId'] ?? '',
+        chapterId: state.uri.queryParameters['chapterId'] ?? '',
       ),
-      GoRoute(
-        path: '/settings/alarm',
-        builder: (context, state) => const PrayerAlarmReliabilityScreen(),
+    ),
+    GoRoute(path: '/content-import', builder: (context, state) => const ContentImportPage()),
+    GoRoute(
+      path: '/content-review',
+      builder: (context, state) => const ContentReviewPage(),
+    ),
+    GoRoute(
+      path: '/quran/reader',
+      builder: (context, state) => QuranReaderPage(
+        contentId: state.uri.queryParameters['id'] ?? '',
+        initialAyah: int.tryParse(state.uri.queryParameters['ayah'] ?? ''),
       ),
-      GoRoute(
-        path: '/settings/privacy',
-        builder: (context, state) => const PrivacyDataScreen(),
+    ),
+    GoRoute(
+      path: '/content',
+      builder: (context, state) => ContentReaderPage(
+        contentId: state.uri.queryParameters['id'] ?? '',
       ),
-      ShellRoute(
-        builder: (context, state, child) =>
-            AppShell(location: state.uri.path, child: child),
-        routes: [
-          GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
-          GoRoute(
-              path: '/sections',
-              builder: (context, state) => const SectionsScreen()),
-          GoRoute(
-              path: '/visitor-guide',
-              builder: (context, state) => const VisitorGuideScreen()),
-          GoRoute(
-              path: '/ahl-al-bayt',
-              builder: (context, state) => const AhlAlBaytContentScreen()),
-          GoRoute(
-              path: '/imams',
-              builder: (context, state) => const ImamsScreen()),
-          GoRoute(
-              path: '/wallpapers',
-              builder: (context, state) => const WallpapersScreen()),
-          GoRoute(
-              path: '/qibla', builder: (context, state) => const QiblaScreen()),
-          GoRoute(
-              path: '/prayer',
-              builder: (context, state) => const PrayerScreen()),
-          GoRoute(
-              path: '/tasbih',
-              builder: (context, state) => const TasbihScreen()),
-          GoRoute(
-              path: '/settings',
-              builder: (context, state) => const SettingsScreen()),
-          GoRoute(
-              path: '/sources',
-              builder: (context, state) => const SourceCatalogScreen()),
-          GoRoute(
-              path: '/favorites',
-              builder: (context, state) => const FavoritesScreen()),
-          GoRoute(
-              path: '/radio', builder: (context, state) => const RadioScreen()),
-          GoRoute(
-              path: '/quran',
-              builder: (context, state) => const QuranLibraryScreen()),
-          GoRoute(
-              path: '/quran/:surahNumber',
-              builder: (context, state) {
-                final surahNumber =
-                    int.tryParse(state.pathParameters['surahNumber'] ?? '') ??
-                        0;
-                final ayahNumber =
-                    int.tryParse(state.uri.queryParameters['ayah'] ?? '');
-                return QuranTextReaderScreen(
-                    surahNumber: surahNumber, initialAyahNumber: ayahNumber);
-              }),
-          GoRoute(
-              path: '/library',
-              builder: (context, state) => const ContentStatusScreen(
-                  title: 'المكتبة الإسلامية',
-                  description: 'كتب العقائد والفقه والتفسير والحديث والسيرة.',
-                  contentType: 'book')),
-          GoRoute(
-              path: '/hadith',
-              builder: (context, state) => const ThaqalaynHadithScreen()),
-          GoRoute(
-              path: '/hadith/local',
-              builder: (context, state) => const ContentStatusScreen(
-                  title: 'الروايات المحفوظة دون إنترنت',
-                  description: 'نصوص محلية محدودة مع بيانات المصدر والترخيص.',
-                  contentType: 'hadith')),
-          GoRoute(
-              path: '/duas',
-              builder: (context, state) => ContentStatusScreen(
-                  title: 'الأدعية',
-                  description: 'نصوص مأثورة مع توثيق المصدر.',
-                  contentType: 'dua',
-                  search: state.uri.queryParameters['search'])),
-          GoRoute(
-              path: '/visits',
-              builder: (context, state) => ZiyaraLibraryScreen(
-                  initialSearch: state.uri.queryParameters['search'])),
-          GoRoute(
-              path: '/visits/:volumeId',
-              builder: (context, state) => ZiyaraVolumeTextScreen(
-                  volumeId: state.pathParameters['volumeId'] ?? '')),
-          GoRoute(
-              path: '/events',
-              builder: (context, state) => const EventsScreen()),
-          GoRoute(
-              path: '/ethics',
-              builder: (context, state) => const ContentStatusScreen(
-                  title: 'الأخلاقيات الإسلامية',
-                  description: 'دروس أخلاقية نصية محفوظة محلياً.',
-                  contentType: 'ethics_lesson')),
-          GoRoute(
-              path: '/stories',
-              builder: (context, state) => const ContentStatusScreen(
-                  title: 'القصص التربوية',
-                  description: 'قصص خيالية أصلية، وليست روايات منسوبة.',
-                  contentType: 'story')),
-          GoRoute(
-              path: '/content/:itemId',
-              builder: (context, state) => LocalTextReaderScreen(
-                  entryId: state.pathParameters['itemId'] ?? '')),
-          GoRoute(
-              path: '/audio',
-              builder: (context, state) => const AudioLibraryScreen()),
-          GoRoute(
-              path: '/book/:bookId',
-              builder: (context, state) {
-                final extra = state.extra;
-                final title = extra is Map && extra['title'] is String
-                    ? extra['title'] as String
-                    : 'المكتبة الإسلامية';
-                // Older book-volume links now open the bundled offline text
-                // catalogue rather than a non-existent PDF/remote reader.
-                return LocalTextLibraryScreen(
-                  category: 'book',
-                  title: title,
-                );
-              }),
-        ],
-      ),
-    ],
-  );
-});
+    ),
+    GoRoute(path: '/duas', builder: (context, state) => const DuasPage()),
+    GoRoute(path: '/ziyarat', builder: (context, state) => const ZiyaratPage()),
+    GoRoute(path: '/audio/player', builder: (context, state) => const AudioPlayerPage()),
+    GoRoute(path: '/audio/import', builder: (context, state) => const AudioImportPage()),
+    GoRoute(path: '/audio/review', builder: (context, state) => const AudioReviewPage()),
+    GoRoute(path: '/audio/downloads', builder: (context, state) => const AudioDownloadsPage()),
+    GoRoute(path: '/icon-catalog', builder: (context, state) => const IconCatalogPage()),
+    GoRoute(path: '/tasbih', builder: (context, state) => const TasbihPage()),
+    GoRoute(path: '/account-sync', builder: (context, state) => const AccountSyncPage()),
+    GoRoute(path: '/admin-console', builder: (context, state) => const AdminConsolePage()),
+    GoRoute(path: '/diagnostics', builder: (context, state) => const DiagnosticsPage()),
+  ],
+);
